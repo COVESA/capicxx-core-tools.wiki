@@ -31,9 +31,9 @@ The CommonAPI runtime library can now be built without any other dependencies:
 $ cd common-api-runtime/
 $ ls
 AUTHORS  cmake  CMakeLists.txt  CommonAPI.pc.in  commonapi.spec.in  docx  doxygen.in  include  INSTALL  LICENSE  README  src
-common-api-runtime$ mkdir build
-common-api-runtime$ cd build
-common-api-runtime/build$ cmake ..
+<.>/common-api-runtime$ mkdir build
+<.>/common-api-runtime$ cd build
+<.>/common-api-runtime/build$ cmake ..
 -- The C compiler identification is GNU 4.8.2
 -- The CXX compiler identification is GNU 4.8.2
 -- Check for working C compiler: /usr/bin/cc
@@ -61,7 +61,7 @@ common-api-runtime/build$ cmake ..
 -- Configuring done
 -- Generating done
 -- Build files have been written to: ./build
-common-api-runtime/build$ make
+<.>/common-api-runtime/build$ make
 Scanning dependencies of target CommonAPI
 [ 10%] Building CXX object CMakeFiles/CommonAPI.dir/src/CommonAPI/Address.cpp.o
 [ 20%] Building CXX object CMakeFiles/CommonAPI.dir/src/CommonAPI/ContainerUtils.cpp.o
@@ -106,7 +106,7 @@ $ cd dbus-1.10.10/
 I discarded the output in the console. Now apply the patches in the CommonAPI D-Bus source directory, e.g. for the patch capi-dbus-add-send-with-reply-set-notify.patch it looks like:
 
 ```bash
-dbus-1.10.10$ patch -p1 < ../common-api-dbus-runtime/src/dbus-patches/capi-dbus-add-send-with-reply-set-notify.patch
+<.>/dbus-1.10.10$ patch -p1 < ../common-api-dbus-runtime/src/dbus-patches/capi-dbus-add-send-with-reply-set-notify.patch
 patching file dbus/dbus-connection.c
 Hunk #1 succeeded at 3500 (offset 18 lines).
 patching file dbus/dbus-connection.h
@@ -119,8 +119,8 @@ patching file dbus/dbus-connection.h
 Now build libdbus with autotools and check if the so library has been created in the .libs-directory:
 
 ```bash
-dbus-1.10.10$ ./configure
-dbus-1.10.10$ make
+<.>/dbus-1.10.10$ ./configure
+<.>/dbus-1.10.10$ make
 ```
 
 ***
@@ -130,15 +130,15 @@ dbus-1.10.10$ make
 Now it is possible to build the CommonAPI runtime library. Please note that you only use the uninstalled versions of CommonAPI and libdbus. First create the build directory and change to the build directory:
 
 ```bash
-common-api-dbus-runtime$ mkdir build
-common-api-dbus-runtime$ cd build
+<.>/common-api-dbus-runtime$ mkdir build
+<.>/common-api-dbus-runtime$ cd build
 ```
 For the next step add the path to your D-Bus directory to the actual PKG_CONFIG_PATH environment variable, start CMake and call make as usual:
 
 ```bash
-common-api-dbus-runtime/build$ export PKG_CONFIG_PATH="<my-dbus-path>/dbus-1.8.20"
-common-api-dbus-runtime/build$ cmake -DUSE_INSTALLED_COMMONAPI=OFF -DUSE_INSTALLED_DBUS=OFF ..
-common-api-dbus-runtime/build$ make
+<.>/common-api-dbus-runtime/build$ export PKG_CONFIG_PATH="<my-dbus-path>/dbus-1.8.20"
+<.>/common-api-dbus-runtime/build$ cmake -DUSE_INSTALLED_COMMONAPI=OFF -DUSE_INSTALLED_DBUS=OFF ..
+<.>/common-api-dbus-runtime/build$ make
 ```
 
 If everything was successful (it should be!) you should find libCommonAPI-DBus.so in your build directory. Make sure that there are no empty spaces in the path of your working directory.
@@ -152,9 +152,9 @@ First create some directories and open a new empty ASCII file with the name Hell
 ```bash
 $ mkdir project
 $ cd project/
-project$ mkdir fidl
-project$ cd fidl
-project/fidl$ vi HelloWorld.fidl
+<.>/project$ mkdir fidl
+<.>/project$ cd fidl
+<.>/project/fidl$ vi HelloWorld.fidl
 ```
 
 Now create the following interface:
@@ -184,8 +184,8 @@ Copy the zip-files into a directory (e.g. *cgen*) and unpack them. Then you shou
 Finally generate code (CommonAPI code with the commonapi-generator and CommonAPI D-Bus code with the commonapi-dbus-generator; the SOME/IP code generator is not needed at the moment, we assume that the cgen directory is in your project directory):
 
 ```bash
-project$ ./cgen/commonapi-generator/commonapi-generator-linux-x86 -sk ./fidl/HelloWorld.fidl
-project$ ./cgen/commonapi_dbus_generator/commonapi-dbus-generator-linux-x86 ./fidl/HelloWorld.fidl
+<.>/project$ ./cgen/commonapi-generator/commonapi-generator-linux-x86 -sk ./fidl/HelloWorld.fidl
+<.>/project$ ./cgen/commonapi_dbus_generator/commonapi-dbus-generator-linux-x86 ./fidl/HelloWorld.fidl
 ```
 
 If everything worked, the generated code will be in the new directory *src-gen*. The option *-sk* generates a default implementation of your interface instance in the service.
