@@ -1,6 +1,6 @@
 ## CommonAPI C++ in 10 minutes (with D-Bus)
 
-### Table of contents
+#### Table of contents
 * Step 1: Preparation / Prerequisites
 * Step 2: Build the CommonAPI Runtime Library
 * Step 3: Build the CommonAPI D-Bus Runtime Library* 
