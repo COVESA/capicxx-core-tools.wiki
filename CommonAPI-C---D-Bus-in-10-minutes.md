@@ -1,12 +1,12 @@
 ## CommonAPI C++ in 10 minutes (with D-Bus)
 
 ### Table of contents
-[Step 1: Preparation / Prerequisites](#### Step 1: Preparation / Prerequisites)
-[Step 2: Build the CommonAPI Runtime Library](#### Step 2: Build the CommonAPI Runtime Library)
-[Step 3: Build the CommonAPI D-Bus Runtime Library](#### Step 3: Build the CommonAPI D-Bus Runtime Library)
-[Step 4: Write the Franca file and generate code](#### Step 4: Write the Franca file and generate code)
-[Step 5: Write the client and the service application](#### Step 5: Write the client and the service application)
-[Step 6: Build and run](#### Step 6: Build and run)
+* Step 1: Preparation / Prerequisites
+* Step 2: Build the CommonAPI Runtime Library
+* Step 3: Build the CommonAPI D-Bus Runtime Library* 
+* Step 4: Write the Franca file and generate code
+* Step 5: Write the client and the service application
+* Step 6: Build and run
 
 #### Step 1: Preparation / Prerequisites
 
