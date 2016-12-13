@@ -4,3 +4,6 @@ For a first start please read the CommonAPI C++ user guide. Further documentatio
 
 ### Tutorials:
 [CommonAPI C++ D-Bus in 10 minutes](https://github.com/GENIVI/capicxx-dbus-tools/wiki/CommonAPI-C---D-Bus-in-10-minutes)
+
+[CommonAPI C++ SOME/IP in 10 minutes](https://github.com/GENIVI/capicxx-someip-tools/wiki/CommonAPI-C---SomeIP-in-10-minutes)
+
