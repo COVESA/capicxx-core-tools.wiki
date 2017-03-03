@@ -7,3 +7,5 @@ For a first start please read the CommonAPI C++ user guide. Further documentatio
 
 [CommonAPI C++ SOME/IP in 10 minutes](https://github.com/GENIVI/capicxx-someip-tools/wiki/CommonAPI-C---SomeIP-in-10-minutes)
 
+[CommonAPI C++: Loading Bindings And Libraries](https://github.com/GENIVI/capicxx-core-tools/wiki/Loading-Bindings-And-Libraries)
+
