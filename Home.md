@@ -9,3 +9,7 @@ For a first start please read the CommonAPI C++ user guide. Further documentatio
 
 [CommonAPI C++: Loading Bindings And Libraries](https://github.com/GENIVI/capicxx-core-tools/wiki/Loading-Bindings-And-Libraries)
 
+### Notes:
+
+[2017-03-08 Overview libdbus Patches](https://github.com/GENIVI/capicxx-dbus-tools/wiki/2017-03-08 Overview libdbus Patches)
+
