@@ -1,11 +1,9 @@
 ## Loading Bindings And Libraries (D-Bus and SOME/IP)
 
-### Table of contents
-[Introduction](#### Introduction)
-
-[Generate code and create an adapted CMake file](#### Generate code and create an adapted CMake file)
-
-[SOME/IP and D-Bus in the same application](#### SOME/IP and D-Bus in the same application)
+#### Table of contents
+[Introduction](#Introduction)
+[Generate code and create an adapted CMake file](#Generate code and create an adapted CMake file)
+[SOME/IP and D-Bus in the same application](#SOME/IP and D-Bus in the same application)
 
 #### Introduction
 

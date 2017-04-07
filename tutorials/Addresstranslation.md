@@ -1,13 +1,10 @@
 ## Addresstranslation
 
-### Table of contents
-[Introduction](#### Introduction)
-
-[Default Address Translation for D-Bus](#### Default Address Translation for D-Bus)
-
-[Address Translation via the deployment files](#### Address Translation via the deployment files)
-
-[Address Translation via the CommonAPI configuration](#### Address Translation via the CommonAPI configuration)
+#### Table of contents
+[Introduction](#Introduction)
+[Default Address Translation for D-Bus](#Default Address Translation for D-Bus)
+[Address Translation via the deployment files](#Address Translation via the deployment files)
+[Address Translation via the CommonAPI configuration](#Address Translation via the CommonAPI configuration)
 
 #### Introduction
 
