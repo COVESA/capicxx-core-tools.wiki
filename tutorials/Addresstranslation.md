@@ -8,7 +8,6 @@
 
 <a name="intro"/>  
 #### Introduction
-
 All IPC frameworks need a system that ensures that communication partners find each other. For CommonAPI there is a four-part address defined, the type is string:
 
 `local:interface_name:version:instance_name`
