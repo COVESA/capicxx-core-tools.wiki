@@ -5,7 +5,8 @@
 [Generate code and create an adapted CMake file](#generate)  
 [SOME/IP and D-Bus in the same application](#same)  
 
-<a name="intro"/>  
+<a name="intro"/>
+
 #### Introduction
 
 In the simple introductory examples for CommonAPI C++  we created shared runtime libaries and shared libraries for vsomeip and libdbus. But the applications themselves (`HelloWorldClient` and `HelloWorldService`) contain in one executable not only the application code but also the binding specific generated code. But this is not exactly that what we would do for larger projects with many interfaces because:
@@ -24,6 +25,7 @@ If we create shared libraries (so-files in Linux) which implement some functiona
 We now want to delve deeply into practice and show how the simple Hello World example from the introductory chapters works.
 
 <a name="generate"/>
+
 #### Generate code and create an adapted CMake file
 
 Before you proceed, make sure that (see the CommonAPI C++ user guide or the first chapters of this tutorial):
@@ -185,6 +187,7 @@ Some more remarks.
 I outline briefly what to do for the last point.
 
 <a name="same"/>
+
 #### SOME/IP and D-Bus in the same application
 
 **Step 1:** Change your service application and register 2 instances (the implementation of the service `HelloWorldStubImpl` can stay the same).

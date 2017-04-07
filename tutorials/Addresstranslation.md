@@ -5,9 +5,12 @@
 [Default Address Translation for D-Bus](#default)  
 [Address Translation via the deployment files](#deployment)  
 [Address Translation via the CommonAPI configuration](#configuration)  
+[Address Translation settings directly in the application](#direct)  
 
-<a name="intro"/>  
+<a name="intro"/>
+
 #### Introduction
+
 All IPC frameworks need a system that ensures that communication partners find each other. For CommonAPI there is a four-part address defined, the type is string:
 
 `local:interface_name:version:instance_name`
@@ -52,6 +55,7 @@ The default D-Bus address translation is as follows:
 As described above there is no similar default mechanism for SOME/IP; the address translation has to be configured by one of the three possibilities; of course the same possibilities exist for D-Bus. Now lets have a look to these three possibilities in detail.
 
 <a name="default"/>
+
 #### Default Address Translation for D-Bus
 
 We just reactivate our first standard "Hello World" example with D-Bus. There we did no additional settings concerning the address translation. For a first analysis we start the D-Bus monitor by opening a console window in the build directory and then by typing dbus-monitor &. For the moment ignore the output and start the service (./HelloWorldService &) and then the client (./HelloWorldClient). In the console output we should see the line (among others):
@@ -69,6 +73,7 @@ In the first line you see the service name which is a combination of interface n
 There you should see the D-Bus service name in the left column under "unique bus name" and in the right part of the window the object path hierarchy which has for CommonAPI applications always only one node and one interface plus the standard D-Bus interfaces.
 
 <a name="deployment"/>
+
 #### Address Translation via the deployment files
 
 The address translation can also be configured via the deployment which should be the normal way. To do that not only for SOME/IP but also for D-Bus we create an additional entry in our deployment file. The file `HelloWorld.fdepl` should now look like this:
@@ -185,6 +190,7 @@ void initializeHelloWorldSomeIPProxy() {
 The four numbers are the SOME/IP service ID, the SOME/IP instance ID, the major and minor version.
 
 <a name="configuration"/>
+
 #### Address Translation via the CommonAPI configuration
 
 The translation of CommonAPI addresses can also be configured by using the CommonAPI ini-files. To show that we first remove all instance information from the deployment file (*HelloWorld.fdepl*):
@@ -225,6 +231,8 @@ export COMMONAPI_SOMEIP_CONFIG=<my-project-path>/config/commonapi-someip.ini
 ```
 
 When we start now service and client again it should work as before with deployment.
+
+<a name="direct"/>
 
 #### Address Translation settings directly in the application
 
