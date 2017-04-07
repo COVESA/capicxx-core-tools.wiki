@@ -1,13 +1,13 @@
 ## Addresstranslation
 
-#### Table of contents
-[Introduction](#intro)
-[Default Address Translation for D-Bus](#default)
-[Address Translation via the deployment files](#deployment)
-[Address Translation via the CommonAPI configuration](#configuration)
+##### Table of contents
+[Introduction](#intro)  
+[Default Address Translation for D-Bus](#default)  
+[Address Translation via the deployment files](#deployment)  
+[Address Translation via the CommonAPI configuration](#configuration)  
 
 <a name="intro"/>
-#### Introduction
+## Introduction
 
 All IPC frameworks need a system that ensures that communication partners find each other. For CommonAPI there is a four-part address defined, the type is string:
 
