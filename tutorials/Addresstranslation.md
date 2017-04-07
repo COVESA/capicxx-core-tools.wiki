@@ -6,8 +6,8 @@
 [Address Translation via the deployment files](#deployment)  
 [Address Translation via the CommonAPI configuration](#configuration)  
 
-<a name="intro"/>
-## Introduction
+<a name="intro"/>  
+#### Introduction
 
 All IPC frameworks need a system that ensures that communication partners find each other. For CommonAPI there is a four-part address defined, the type is string:
 
