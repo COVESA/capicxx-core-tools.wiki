@@ -39,6 +39,8 @@ The following picture shows input and output of you build process:
 
 ![CommonAPI Libraries](https://github.com/GENIVI/capicxx-core-tools/wiki/images/CommonAPIGlueCode.jpg)
 
+:exclamation: Please note that in the most recent versions of CommonAPI Generators (>= 3.2) the .cpp file for the skeleton code (HelloWorldStubDefault.cpp) is no longer generated, only the header file (HelloWorldStubDefault.hpp) is generated.
+
 That means that:
 
 - we call the D-Bus code generator so that it creates different directories for common-, proxy- and stub code
@@ -46,24 +48,26 @@ That means that:
 - we create now different libraries for common-, proxy- and stub code and for SOME/IP and D-Bus
 - we also create a separate library for the skeleton code
 
-The division into  proxy-, stub and common libraries makes sense because clients need only proxy code, services need only stub code and the common code is needed by everyone. The skeleton code is in a separate library because it might be that the application does not use the generated skeleton code but implements the stub without inheriting from the default implementation. It makes also sense not to mix up D-Bus and SOME/IP glue code in one library.
+The division into  proxy, stub and common libraries makes sense because clients need only proxy code, services need only stub code and the common code is needed by everyone. The skeleton code is in a separate library because it might be that the application does not use the generated skeleton code but implements the stub without inheriting from the default implementation. It makes also sense not to mix up D-Bus and SOME/IP glue code in one library.
 
-:exclamation:  In principle the CommonAPI core generator generates only C++ header files apart from the skeleton code. But there is one exception: In case you have used polymorphic structs in your Franca file there will be also cpp-files in the common directory of the core generator which must be considered. 
+:exclamation:  In principle the CommonAPI core generator generates only C++ header files apart from the skeleton code. But there is one exception: In case you have used polymorphic structs in your Franca file there will be also cpp-files in the common directory of the core generator which must be considered.
 
 As shown in the picture, call the code generator as follows in order to get the different subdirectories:
 
 ```bash
-$ <.>/commonapi-generator/commonapi-generator-linux-x86 --skel --dest-common ./src-gen/core/common --dest-proxy ./src-gen/core/proxy --dest-stub ./src-gen/core/stub --dest-skel ./src-gen/core/skel ./fidl/HelloWorld.fidl
-$ <.>/commonapi_dbus_generator/commonapi-dbus-generator-linux-x86 --dest-common ./src-gen/dbus/common --dest-proxy ./src-gen/dbus/proxy --dest-stub ./src-gen/dbus/stub ./fidl/HelloWorld.fidl
-$ <.>/commonapi_someip_generator/commonapi-someip-generator-linux-x86 --dest-common ./src-gen/someip/common --dest-proxy ./src-gen/someip/proxy --dest-stub ./src-gen/someip/stub ./fidl/HelloWorld.fdepl
+<.>/project$ rm -r src-gen
+<.>/project$ cgen/commonapi_core_generator/commonapi-core-generator-linux-x86 --skel --dest-common ./src-gen/core/common --dest-proxy ./src-gen/core/proxy --dest-stub ./src-gen/core/stub --dest-skel ./src-gen/core/skel ./fidl/HelloWorld.fidl
+<.>/project$ cgen/commonapi_dbus_generator/commonapi-dbus-generator-linux-x86 --dest-common ./src-gen/dbus/common --dest-proxy ./src-gen/dbus/proxy --dest-stub ./src-gen/dbus/stub ./fidl/HelloWorld.fidl
+<.>/project$ cgen/commonapi_someip_generator/commonapi-someip-generator-linux-x86 --dest-common ./src-gen/someip/common --dest-proxy ./src-gen/someip/proxy --dest-stub ./src-gen/someip/stub ./fidl/HelloWorld.fdepl
 ```
-As result you should find in the `src-gen` directory the subfolders `core`, `dbus` and `someip`. Now we create a new `CMakeFile.txt` that helps us to build all necessary libraries and to build the HelloWorld application (for the moment only for D-Bus).
+As result you should find in the `src-gen` directory the subfolders `core`, `dbus` and `someip`. Now we create a new `CMakeLists.txt` that helps us to build all necessary libraries and to build the HelloWorld application (for the moment only for D-Bus).
 
-Note that
+Note that:
+
 - the following file is only an example and it might be necessary to adapt it to your needs and your special environment.
 - we still link everything together (we have just divided up in shared libraries) and do not use the standard CommonAPI mechanism to load the glue-code libraries.
 - the option --skel exists only for the core generator, not for the binding generators.
-- the SOME/IP generator always needs a fdepl file; it does not wirk directly with fidl files.
+- the SOME/IP generator always needs a fdepl file; it does not work directly with fidl files.
 - we build the glue-code for D-Bus and SOME/IP for the next steps even if we create only a D-Bus application in this step here.
 
 ```cmake
@@ -71,10 +75,10 @@ cmake_minimum_required(VERSION 2.8)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -std=c++0x -Wl,--no-as-needed")
 
 include(FindPkgConfig)
-find_package(CommonAPI 3.1.6 REQUIRED CONFIG NO_SYSTEM_ENVIRONMENT_PATH NO_CMAKE_SYSTEM_PATH)
-find_package(CommonAPI-DBus 3.1.6 REQUIRED CONFIG NO_SYSTEM_ENVIRONMENT_PATH NO_CMAKE_SYSTEM_PATH)
-find_package(CommonAPI-SomeIP 3.1.6 REQUIRED)
-find_package(vsomeip 2.0.4 REQUIRED)
+find_package(CommonAPI 3.2.0 REQUIRED CONFIG NO_SYSTEM_ENVIRONMENT_PATH NO_CMAKE_SYSTEM_PATH)
+find_package(CommonAPI-DBus 3.2.0 REQUIRED CONFIG NO_SYSTEM_ENVIRONMENT_PATH NO_CMAKE_SYSTEM_PATH)
+find_package(CommonAPI-SomeIP 3.2.0 REQUIRED)
+find_package(vsomeip3 3.4.0 REQUIRED)
 pkg_check_modules(DBus REQUIRED dbus-1>=1.4)
 
 include_directories(
@@ -100,10 +104,6 @@ link_directories(
     ${DBus_INCLUDE_DIRS}/dbus/.libs
 )
 
-FILE(GLOB_RECURSE HELLOWORLD_SKEL_LIB_SRCS src-gen/core/skel/*.cpp)
-add_library(helloworldskel SHARED ${HELLOWORLD_SKEL_LIB_SRCS})
-target_link_libraries(helloworldskel)
-
 FILE(GLOB_RECURSE HELLOWORLD_DBUS_COMMON_LIB_SRCS src-gen/dbus/common/*.cpp)
 add_library(helloworlddbuscommon SHARED ${HELLOWORLD_DBUS_COMMON_LIB_SRCS})
 target_link_libraries(helloworlddbuscommon CommonAPI-DBus dbus-1)
@@ -118,23 +118,31 @@ target_link_libraries(helloworlddbusstub CommonAPI-DBus dbus-1)
 
 FILE(GLOB_RECURSE HELLOWORLD_SOMEIP_COMMON_LIB_SRCS src-gen/someip/common/*.cpp)
 add_library(helloworldsomeipcommon SHARED ${HELLOWORLD_SOMEIP_COMMON_LIB_SRCS})
-target_link_libraries(helloworldsomeipcommon CommonAPI-SomeIP vsomeip)
+target_link_libraries(helloworldsomeipcommon CommonAPI-SomeIP)
 
 FILE(GLOB_RECURSE HELLOWORLD_SOMEIP_PROXY_LIB_SRCS src-gen/someip/proxy/*.cpp)
 add_library(helloworldsomeipproxy SHARED ${HELLOWORLD_SOMEIP_PROXY_LIB_SRCS})
-target_link_libraries(helloworldsomeipproxy CommonAPI-SomeIP vsomeip)
+target_link_libraries(helloworldsomeipproxy CommonAPI-SomeIP)
 
 FILE(GLOB_RECURSE HELLOWORLD_SOMEIP_STUB_LIB_SRCS src-gen/someip/stub/*.cpp)
 add_library(helloworldsomeipstub SHARED ${HELLOWORLD_SOMEIP_STUB_LIB_SRCS})
-target_link_libraries(helloworldsomeipstub CommonAPI-SomeIP vsomeip)
+target_link_libraries(helloworldsomeipstub CommonAPI-SomeIP)
 
 add_executable(HelloWorldClient src/HelloWorldClient.cpp)
 target_link_libraries(HelloWorldClient CommonAPI helloworlddbusproxy helloworlddbuscommon CommonAPI-DBus dbus-1)
 
 add_executable(HelloWorldService src/HelloWorldService.cpp src/HelloWorldStubImpl.cpp)
-target_link_libraries(HelloWorldService CommonAPI helloworldskel helloworlddbusstub helloworlddbuscommon CommonAPI-DBus dbus-1)
+target_link_libraries(HelloWorldService CommonAPI helloworlddbusstub helloworlddbuscommon CommonAPI-DBus dbus-1)
 ```
-In order to create a more realistic and professional CMake file we use now find\_package to find the libraries and include paths of CommonAPI and vsomeip; for D-Bus this is not possible because we used the *autotools* to build the D-Bus library. Because we generated all the code in different subfolders we can now use the FILE(GLOB_RECURSIVE ...) macro for the C++ file and must not list the files explicitely.
+
+Now call CMake and make:
+
+```bash
+<.>/project$ cmake -Bbuild -DCMAKE_PREFIX_PATH=$(realpath ../install_folder) -DPKG_CONFIG_USE_CMAKE_PREFIX_PATH=ON .
+<.>/project$ cmake --build build
+```
+
+In order to create a more realistic and professional CMake file we use now find\_package to find the libraries and include paths of CommonAPI and vsomeip; for D-Bus this is not possible because we used the *autotools* to build the D-Bus library. Because we generated all the code in different sub-folders we can now use the FILE(GLOB_RECURSIVE ...) macro for the C++ file and must not list the files explicitly.
 
 Here is another important hint: Note the linker option `-Wl,--no-as-needed`! For everybody who has no idea what this means here comes a short explanation. The default setting for the linker is `--as-needed`. Each library or executable application has an entry or tag which other libraries are needed to start the application or to load the library (DT\_NEEDED tag). If a library is tagged as "needed" then it will be loaded from the runtime linker, otherwise not. The default setting "--as-needed" means that a library is only tagged as needed if there are symbols which can be resolved by this library. In the case of the CommonAPI glue-code this is not the case because one of the features of CommonAPI is the possibility to load glue-code libraries dependent on the configuration (see below). Therefore the glue-code would not be loaded even if we added the libraries by `target_link_libraries`. In the case we do not use any configuration file we need the option `--no-as-needed` in order to mark the CommonAPI libraries as needed even if the linker detects no symbols which can be resolved by this library. You can find out if a library is tagged with the DT_NEEDED flag by the command (example SOME/IP stub library): `readelf --dynamic libhelloworldsomeipstub.so`. The output is:
 
@@ -152,30 +160,48 @@ Dynamic section at offset 0x38e28 contains 33 entries:
  0x0000000e (SONAME)                     Library soname: [libhelloworldsomeipstub.so]
 ... 
 ```
-After this brief digression back to our example. If we start the HelloWorld example as before then it should work exactly as before. And you should get the "Hello Bob!" message.
+After this brief digression back to our example. If we start the HelloWorld example as before in two different terminals then it should work exactly as before and they should communicate with each other using DBus.
+
+```bash
+<.>/project$ LD_LIBRARY_PATH=../install_folder/lib:$PWD/build/ build/HelloWorldService
+```
+
+```bash
+<.>/project$ LD_LIBRARY_PATH=../install_folder/lib:$PWD/build/  build/HelloWorldClient
+```
 
 However, this approach has some drawbacks. One of them is that the binding (D-Bus or SOME/IP) is determined for each instance at compile / link time. This determination is not part of the startup configuration but is part of the build environment. Another drawback is the ugly necessity to add all needed libraries to your `target_link_libraries` call.
 
-I will now illustrate how the glue-code can be flexibly chosen by the CommonAPI configuration file. First of all we change the `target_link_libraries` lines for our applications HelloWorldClient and HelloWorldService in the CMake file. Now we need only:
+I will now illustrate how the glue-code can be flexibly chosen by the CommonAPI configuration file. First of all we change the `target_link_libraries` lines for our applications HelloWorldClient and HelloWorldService in the CMakeLists.txt file. Now we need only:
 
 ```cmake
 add_executable(HelloWorldClient src/HelloWorldClient.cpp)
 target_link_libraries(HelloWorldClient CommonAPI)
 
 add_executable(HelloWorldService src/HelloWorldService.cpp src/HelloWorldStubImpl.cpp)
-target_link_libraries(HelloWorldService CommonAPI helloworldskel) 
+target_link_libraries(HelloWorldService CommonAPI) 
 ```
 
 It is much more easy, isn't it? After that we create an ASCII file with the name `commonapi.ini` and copy it in the same directory where the executables are. The content is:
 
 ```ini
 [proxy]
-local:commonapi.HelloWorld:v1_0:test=libhelloworlddbusproxy.so
+local:commonapi.examples.HelloWorld:v0_1:test=libhelloworlddbusproxy.so
 
 [stub]
-local:commonapi.HelloWorld:v1_0:test=libhelloworlddbusstub.so
+local:commonapi.examples.HelloWorld:v0_1:test=libhelloworlddbusstub.so
 ```
 Now again the application should work as before, the only difference is that the glue-code libraries are loaded only if they are needed and at the time when they are needed. **This is the standard CommonAPI way to connect to D-Bus or SOME/IP**. In case we want to change from D-Bus to SOME/IP we just change the entry in the commonapi.ini file and are ready.
+
+```bash
+<.>/project$ cmake -Bbuild -DCMAKE_PREFIX_PATH=$(realpath ../install_folder) -DPKG_CONFIG_USE_CMAKE_PREFIX_PATH=ON .
+<.>/project$ cmake --build build
+<.>/project$ COMMONAPI_CONFIG=commonapi.ini LD_LIBRARY_PATH=../install_folder/lib:$PWD/build/ build/HelloWorldService
+```
+
+```bash
+<.>/project$ COMMONAPI_CONFIG=commonapi.ini LD_LIBRARY_PATH=../install_folder/lib:$PWD/build/ build/HelloWorldClient
+```
 
 Some more remarks.
 
@@ -195,22 +221,38 @@ I outline briefly what to do for the last point.
 ```cpp
 #include <iostream>
 #include <thread>
+
 #include <CommonAPI/CommonAPI.hpp>
 #include "HelloWorldStubImpl.hpp"
 
 using namespace std;
 
 int main() {
+    CommonAPI::Runtime::setProperty("LogContext", "E01S");
+    CommonAPI::Runtime::setProperty("LogApplication", "E01S");
+    CommonAPI::Runtime::setProperty("LibraryBase", "HelloWorld");
+
     std::shared_ptr<CommonAPI::Runtime> runtime = CommonAPI::Runtime::get();
+
+    std::string domain = "local";
+    std::string instanceDBus = "testDBus";
+    std::string instanceSomeIP = "testSomeIP";
+    std::string connection = "service-sample";
+
     std::shared_ptr<HelloWorldStubImpl> myServiceDBus = std::make_shared<HelloWorldStubImpl>();
     std::shared_ptr<HelloWorldStubImpl> myServiceSomeIP = std::make_shared<HelloWorldStubImpl>();
+    runtime->registerService(domain, instanceDBus, myServiceDBus, connection);
+    runtime->registerService(domain, instanceSomeIP, myServiceSomeIP, connection);
 
-    runtime->registerService("local", "testDBus", myServiceDBus);
-    runtime->registerService("local", "testSomeIP", myServiceSomeIP);
+    std::cout << "Successfully Registered Service!" << std::endl;
 
-    while (true) { std::this_thread::sleep_for(std::chrono::seconds(30)); }
+    while (true) {
+        std::cout << "Waiting for calls... (Abort with CTRL+C)" << std::endl;
+        std::this_thread::sleep_for(std::chrono::seconds(60));
+    }
+
     return 0;
-} 
+}
 ```
 **Step 2:** Change your client application and register two proxies.
 
@@ -218,17 +260,31 @@ int main() {
 #include <iostream>
 #include <string>
 #include <thread>
+
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 
 #include <CommonAPI/CommonAPI.hpp>
-#include <v1/commonapi/HelloWorldProxy.hpp>
+#include <v0/commonapi/examples/HelloWorldProxy.hpp>
 
-using namespace v1::commonapi;
+using namespace v0::commonapi::examples;
 
 int main() {
+    CommonAPI::Runtime::setProperty("LogContext", "E01C");
+    CommonAPI::Runtime::setProperty("LogApplication", "E01C");
+    CommonAPI::Runtime::setProperty("LibraryBase", "HelloWorld");
+
     std::shared_ptr < CommonAPI::Runtime > runtime = CommonAPI::Runtime::get();
-    std::shared_ptr<HelloWorldProxy<>> myProxyDBus = runtime->buildProxy<HelloWorldProxy>("local", "testDBus");
-    std::shared_ptr<HelloWorldProxy<>> myProxySomeIP = runtime->buildProxy<HelloWorldProxy>("local", "testSomeIP");
+
+    std::string domain = "local";
+    std::string instanceDBus = "testDBus";
+    std::string instanceSomeIP = "testSomeIP";
+
+    std::shared_ptr<HelloWorldProxy<>> myProxyDBus = runtime->buildProxy<HelloWorldProxy>(domain,
+            instanceDBus);
+    std::shared_ptr<HelloWorldProxy<>> myProxySomeIP = runtime->buildProxy<HelloWorldProxy>(domain,
+            instanceSomeIP);
 
     if ( (myProxyDBus == NULL) || (myProxySomeIP == NULL) ) {
         if (myProxyDBus == NULL) {
@@ -241,18 +297,34 @@ int main() {
     }
 
     while ( !(myProxyDBus->isAvailable()) || !(myProxySomeIP->isAvailable()) ) usleep(10);
-    CommonAPI::CallStatus callStatusDBus;
-    std::string returnMessageDBus;
-    myProxyDBus->sayHello("Bob DBus", callStatusDBus, returnMessageDBus);
-    std::cout << "Got message: '" << returnMessageDBus << "'\n";
 
-    CommonAPI::CallStatus callStatusSomeIP;
-    std::string returnMessageSomeIP;
-    myProxySomeIP->sayHello("Bob SomeIP", callStatusSomeIP, returnMessageSomeIP);
-    std::cout << "Got message: '" << returnMessageSomeIP << "'\n";
+    const std::string name = "World";
+    CommonAPI::CallStatus callStatusDBus, callStatusSomeIP;
+    std::string returnMessageDBus, returnMessageSomeIP;
+
+    CommonAPI::CallInfo info(1000);
+    info.sender_ = 1234;
+
+    while (true) {
+        myProxyDBus->sayHello(name, callStatusDBus, returnMessageDBus, &info);
+        if (callStatusDBus != CommonAPI::CallStatus::SUCCESS) {
+            std::cerr << "Remote call failed!\n";
+            return -1;
+        }
+        myProxySomeIP->sayHello(name, callStatusSomeIP, returnMessageSomeIP, &info);
+        if (callStatusSomeIP != CommonAPI::CallStatus::SUCCESS) {
+            std::cerr << "Remote call failed!\n";
+            return -1;
+        }
+        info.timeout_ = info.timeout_ + 1000;
+
+        std::cout << "Got returnMessageDBus: '" << returnMessageDBus << "'\n";
+        std::cout << "Got returnMessageSomeIP: '" << returnMessageSomeIP << "'\n";
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
 
     return 0;
-} 
+}
 ```
 Please note that there is now a NULL pointer check for the proxy in the application code.
 
@@ -260,19 +332,28 @@ Please note that there is now a NULL pointer check for the proxy in the applicat
 
 ```ini
 [proxy]
-local:commonapi.HelloWorld:v1_0:testDBus=libhelloworlddbusproxy.so
-local:commonapi.HelloWorld:v1_0:testSomeIP=libhelloworldsomeipproxy.so
+local:commonapi.examples.HelloWorld:v0_1:testDBus=libhelloworlddbusproxy.so
+local:commonapi.examples.HelloWorld:v0_1:testSomeIP=libhelloworldsomeipproxy.so
 
 [stub]
-local:commonapi.HelloWorld:v1_0:testDBus=libhelloworlddbusstub.so
-local:commonapi.HelloWorld:v1_0:testSomeIP=libhelloworldsomeipstub.so 
+local:commonapi.examples.HelloWorld:v0_1:testDBus=libhelloworlddbusstub.so
+local:commonapi.examples.HelloWorld:v0_1:testSomeIP=libhelloworldsomeipstub.so
 ```
 Now you should get something like:
 
+
 ```bash
-$ ./HelloWorldClient
-sayHello('Bob DBus'): 'Hello Bob DBus!'
-Got message: 'Hello Bob DBus!'
-sayHello('Bob SomeIP'): 'Hello Bob SomeIP!'
-Got message: 'Hello Bob SomeIP!'  
+<.>/project$ cmake -Bbuild -DCMAKE_PREFIX_PATH=$(realpath ../install_folder) -DPKG_CONFIG_USE_CMAKE_PREFIX_PATH=ON .
+<.>/project$ cmake --build build
+<.>/project$ COMMONAPI_CONFIG=commonapi.ini LD_LIBRARY_PATH=../install_folder/lib:$PWD/build/ build/HelloWorldService
+Successfully Registered Service!
+Waiting for calls... (Abort with CTRL+C)
+sayHello('World'): 'Hello World!'
+sayHello('World'): 'Hello World!'
+```
+
+```bash
+<.>/project$ COMMONAPI_CONFIG=commonapi.ini LD_LIBRARY_PATH=../install_folder/lib:$PWD/build/ build/HelloWorldClient
+Got returnMessageDBus: 'Hello World!'
+Got returnMessageSomeIP: 'Hello World!'
 ```
