@@ -28,13 +28,25 @@ The basic idea is that applications provide instances of interfaces, e.g. it cou
 
 **Question 1:** If we go back to the first Hello World example, then we see that there is no special configuration or place where the information about the instance name is held. The developer of the service registers the service by creating an instance of the stub implementation and calling registerService with the instance name as argument.
 
-`std::shared_ptr<HelloWorldStubImpl> myService = std::make_shared<HelloWorldStubImpl>();`
+```cpp
+std::string domain = "local";
+std::string instance = "commonapi.examples.HelloWorld";
+std::string connection = "service-sample";
 
-`runtime->registerService("local", "test", myService);`
+std::shared_ptr<HelloWorldStubImpl> myService = std::make_shared<HelloWorldStubImpl>();
+
+bool successfullyRegistered = runtime->registerService(domain, instance, myService, connection);
+```
 
 The developer of the client creates the proxy by calling *buildProxy*; the name of the interface is a template parameter and the instance name is an argument:
 
-`std::shared_ptr<HelloWorldProxy<>> myProxy = runtime->buildProxy<HelloWorldProxy>("local", "test");`
+```cpp
+std::string domain = "local";
+std::string instance = "commonapi.examples.HelloWorld";
+std::string connection = "client-sample";
+
+std::shared_ptr<HelloWorldProxy<>> myProxy = runtime->buildProxy<HelloWorldProxy>(domain, instance, connection);
+```
 
 In this case the developer of the proxy just has to know the instance name. There is no place where he can find it out. In larger projects this could be a problem. The instances should be defined in a deployment file. This has the advantage that everybody can look into the deployment file and find out possible instances and the code generator can support the developer adding the instance information to the generated code. See the example code below.
 
@@ -60,45 +72,59 @@ As described above there is no similar default mechanism for SOME/IP; the addres
 
 We just reactivate our first standard "Hello World" example with D-Bus. There we did no additional settings concerning the address translation. For a first analysis we start the D-Bus monitor by opening a console window in the build directory and then by typing dbus-monitor &. For the moment ignore the output and start the service (./HelloWorldService &) and then the client (./HelloWorldClient). In the console output we should see the line (among others):
 
-`method call sender=:1.120 -> dest=commonapi.HelloWorld.v1_0_testDBus serial=8 path=/testDBus; interface=commonapi.HelloWorld.v1_0; member=sayHello string "Bob"`
+`method call time=1705419936.664070 sender=:1.419 -> destination=commonapi.examples.HelloWorld.v0_1_testDBus serial=45 path=/testDBus; interface=commonapi.examples.HelloWorld.v0_1; member=sayHello string "World"`
 
 and:
 
-`method return sender=:1.119 -> dest=:1.120 reply_serial=8 string "Hello Bob!"`
+`method return time=1705419936.665970 sender=:1.418 -> destination=:1.419 serial=45 reply_serial=46 string "Hello World!"`
 
-In the first line you see the service name which is a combination of interface name, service and instance name (`commonapi.HelloWorld.v1_0_test`); the path the object path which is derived from the instance name and at the end you see the interface name with version. A better way to analyze the D-Bus addresses is to start the tool *d-feet* whch should be installed at least on your host platform. Start *d-feet* from your console window an get the following window (or similar):
+In the first line you see the service name which is a combination of interface name, service and instance name (`commonapi.examples.HelloWorld.v0_1_testDBus`); the path the object path which is derived from the instance name and at the end you see the interface name with version. A better way to analyze the D-Bus addresses is to start the tool *d-feet* which should be installed at least on your host platform. Start *d-feet* from your console window an get the following window (or similar):
 
 ![D-Feet](https://github.com/GENIVI/capicxx-core-tools/wiki/images/dfeet.jpg)
 
-There you should see the D-Bus service name in the left column under "unique bus name" and in the right part of the window the object path hierarchy which has for CommonAPI applications always only one node and one interface plus the standard D-Bus interfaces.
+There within the Session Bus you should see the D-Bus service name in the left column under "unique bus name" and in the right part of the window the object path hierarchy which has for CommonAPI applications always only one node and one interface plus the standard D-Bus interfaces.
 
 <a name="deployment"/>
 
 #### Address Translation via the deployment files
 
-The address translation can also be configured via the deployment which should be the normal way. To do that not only for SOME/IP but also for D-Bus we create an additional entry in our deployment file. The file `HelloWorld.fdepl` should now look like this:
+The address translation can also be configured via the deployment which should be the normal way. To do that not only for SOME/IP but also for D-Bus we will create an additional DBus deployment file. The file `HelloWorld.fdepl` should now look like this:
 
-```cpp
-import "platform:/plugin/org.genivi.commonapi.someip/deployment/CommonAPI-SOMEIP_deployment_spec.fdepl"
-import "platform:/plugin/org.genivi.commonapi.dbus/deployment/CommonAPI-DBus_deployment_spec.fdepl"
+```java
+import "platform:/plugin/org.genivi.commonapi.someip/deployment/CommonAPI-4-SOMEIP_deployment_spec.fdepl"
 import "HelloWorld.fidl"
 
-define org.genivi.commonapi.someip.deployment for interface commonapi.HelloWorld {
+define org.genivi.commonapi.someip.deployment for interface commonapi.examples.HelloWorld {
     SomeIpServiceID = 4660
+
     method sayHello {
-        SomeIpMethodID = 33000
+        SomeIpMethodID = 30000
+        SomeIpReliable = true
+        
+        in {
+            name {
+                SomeIpStringEncoding = utf16le
+            }
+        }
     }
 }
 
-define org.genivi.commonapi.someip.deployment for provider MyServiceSomeIP {
-    instance commonapi.HelloWorld {
+define org.genivi.commonapi.someip.deployment for provider as MyServiceSomeIP {
+    instance commonapi.examples.HelloWorld {
         InstanceId = "testSomeIP"
     SomeIpInstanceID = 22136
     }
 }
+```
 
-define org.genivi.commonapi.dbus.deployment for provider MyServiceDBus {
-    instance commonapi.HelloWorld {
+Now, in the same folder, create the DBus deployment file `HelloWorld-DBus.fdepl` with the following content:
+
+```java
+import "platform:/plugin/org.genivi.commonapi.dbus/deployment/CommonAPI-4-DBus_deployment_spec.fdepl"
+import "HelloWorld.fidl"
+
+define org.genivi.commonapi.dbus.deployment for provider as MyServiceDBus {
+    instance commonapi.examples.HelloWorld {
         InstanceId = "testDBus"
         DBusServiceName = "xyz.MyServiceName"
         DBusObjectPath = "/abc/def"
@@ -115,13 +141,22 @@ define org.genivi.commonapi.dbus.deployment for provider MyServiceDBus {
 
  In our case the CommonAPI addresses are: 
  
- `local:commonapi.HelloWorld:testDBus` and
- `local:commonapi.HelloWorld:testSomeIP`.
+ `local:commonapi.examples.HelloWorld:testDBus` and
+ `local:commonapi.examples.HelloWorld:testSomeIP`.
  
  :exclamation: Note that:
  
  - the complete information for the address translator is defined in the "instance deployment" in case of D-Bus, but the instance deployment of SOME/IP only defines the SomeIpInstanceID. The SomeIpServiceID is defined in the deployment of the interface not in the instance.
 - DBusServiceName and DBusInterfaceName **must contain at least one dot**! This is part of the D-Bus specification and is checked by the address translator.
+
+ It is necessary to re-generate the source code using the new deployment files and the generators:
+
+```bash
+<.>/project$ rm -r src-gen
+<.>/project$ cgen/commonapi_core_generator/commonapi-core-generator-linux-x86 --skel --dest-common ./src-gen/core/common --dest-proxy ./src-gen/core/proxy --dest-stub ./src-gen/core/stub --dest-skel ./src-gen/core/skel ./fidl/HelloWorld.fidl
+<.>/project$ cgen/commonapi_dbus_generator/commonapi-dbus-generator-linux-x86 --dest-common ./src-gen/dbus/common --dest-proxy ./src-gen/dbus/proxy --dest-stub ./src-gen/dbus/stub ./fidl/HelloWorld.fidl
+<.>/project$ cgen/commonapi_someip_generator/commonapi-someip-generator-linux-x86 --dest-common ./src-gen/someip/common --dest-proxy ./src-gen/someip/proxy --dest-stub ./src-gen/someip/stub ./fidl/HelloWorld.fdepl
+```
 
  Now let's check with d-feet if our deployment settings were successful:
  
@@ -134,55 +169,58 @@ The SOME/IP address translation cannot be checked so easy. For that we need enha
 Before we come to the second possibility to configure the address translator let's have a deeper look into the internal structure of CommonAPI in order to understand which effect the deployment settings have. For that we look into the `src-gen` folder with the generated files and open the file `HelloWorldDBusProxy.cpp`. It should look like:
 
 ```cpp
+/*
+* This file was generated by the CommonAPI Generators.
+* Used org.genivi.commonapi.dbus 3.2.14.v202310241612.
+* Used org.franca.core 0.13.1.201807231814.
+*
+* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+* If a copy of the MPL was not distributed with this file, You can obtain one at
+* http://mozilla.org/MPL/2.0/.
+*/
+#include <v0/commonapi/examples/HelloWorldDBusProxy.hpp>
 
-/* * This file was generated by the CommonAPI Generators.
- * Used org.genivi.commonapi.dbus 3.1.7.v201603080644.
- * Used org.franca.core 0.9.1.201412191134.
- *
- * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
- * If a copy of the MPL was not distributed with this file, You can obtain one at
- * http://mozilla.org/MPL/2.0/.
- */
-
-#include <v1/commonapi/HelloWorldDBusProxy.hpp>
-
-namespace v1 {
+namespace v0 {
 namespace commonapi {
+namespace examples {
 
 std::shared_ptr<CommonAPI::DBus::DBusProxy> createHelloWorldDBusProxy(
     const CommonAPI::DBus::DBusAddress &_address,
     const std::shared_ptr<CommonAPI::DBus::DBusProxyConnection> &_connection) {
-        return std::make_shared<HelloWorldDBusProxy>(_address, _connection);
+    return std::make_shared< HelloWorldDBusProxy>(_address, _connection);
 }
 
 void initializeHelloWorldDBusProxy() {
-    CommonAPI::DBus::DBusAddressTranslator::get()->insert(
-        "local:commonapi.HelloWorld:v1_0:testDBus",
-        "xyz.MyServiceName",
-        "/abc/def",
-        "xyz.BobsHelloWorld");
-    CommonAPI::DBus::Factory::get()->registerProxyCreateMethod(
-    HelloWorld::getInterface(),
-    &createHelloWorldDBusProxy);
+     CommonAPI::DBus::DBusAddressTranslator::get()->insert(
+         "local:commonapi.examples.HelloWorld:v0_1:testDBus",
+         "xyz.MyServiceName",
+         "/abc/def",
+         "xyz.BobsHelloWorld");
+     CommonAPI::DBus::Factory::get()->registerProxyCreateMethod(
+        HelloWorld::getInterface(),
+        &createHelloWorldDBusProxy);
 }
 
 INITIALIZER(registerHelloWorldDBusProxy) {
     CommonAPI::DBus::Factory::get()->registerInterface(initializeHelloWorldDBusProxy);
 }
-....
+
+...
+
+} // namespace examples
 } // namespace commonapi
-} // namespace v1
+} // namespace v0
 ```
+
 There we see that the address translator is configured by generated code from the instance deployment. You find the `INITIALIZER` macro in the file `Types.hpp` in the CommonAPI source code; there you see that on Linux platforms it is a wrapper for the `__attribute__`  mechanism; which is run when a shared library is loaded. Very similar you find in the generated SOME/IP proxy:
 
 ```cpp
 void initializeHelloWorldSomeIPProxy() {
     CommonAPI::SomeIP::AddressTranslator::get()->insert(
-        "local:commonapi.HelloWorld:v1_0:testSomeIP",
-        0x1234, 0x5678, 1, 0);
-
+        "local:commonapi.examples.HelloWorld:v0_1:testSomeIP",
+        0x1234, 0x5678, 0, 1);
     CommonAPI::SomeIP::Factory::get()->registerProxyCreateMethod(
-        HelloWorld::getInterface(),
+        "commonapi.examples.HelloWorld:v0_1",
         &createHelloWorldSomeIPProxy);
 }
 ```
@@ -196,13 +234,21 @@ The four numbers are the SOME/IP service ID, the SOME/IP instance ID, the major 
 The translation of CommonAPI addresses can also be configured by using the CommonAPI ini-files. To show that we first remove all instance information from the deployment file (*HelloWorld.fdepl*):
 
 ```cpp
-import "platform:/plugin/org.genivi.commonapi.someip/deployment/CommonAPI-SOMEIP_deployment_spec.fdepl"
+import "platform:/plugin/org.genivi.commonapi.someip/deployment/CommonAPI-4-SOMEIP_deployment_spec.fdepl"
 import "HelloWorld.fidl"
 
-define org.genivi.commonapi.someip.deployment for interface commonapi.HelloWorld {
+define org.genivi.commonapi.someip.deployment for interface commonapi.examples.HelloWorld {
     SomeIpServiceID = 4660
+
     method sayHello {
-        SomeIpMethodID = 33000
+        SomeIpMethodID = 30000
+        SomeIpReliable = true
+        
+        in {
+            name {
+                SomeIpStringEncoding = utf16le
+            }
+        }
     }
 }
 ```
@@ -210,7 +256,7 @@ define org.genivi.commonapi.someip.deployment for interface commonapi.HelloWorld
 Now we re-generate code, run CMake and compile. A short check of the `HelloWorldDBusProxy.cpp` file (and `HelloWorldSomeIPProxy.cpp`) shows us that the address translator is not initialized anymore. If we run our little test application we see that the D-Bus communication still works but the SOME/IP communication not, because as mentioned before there is no default translation for SOME/IP identifiers. But now we can create CommonAPI configuration files. For that we make a new directory in our project folder (we we don't have it yet) with the name `config` and create 2 new `*.ini` files there (`commonapi-dbus.ini`):
 
 ```ini
-[local:commonapi.HelloWorld:v1_0:testDBus]
+[local:commonapi.examples.HelloWorld:v0_1:testDBus]
 service=xyz.MyServiceName
 path=/abc/def
 interface=xyz.BobsHelloWorld
@@ -218,7 +264,7 @@ interface=xyz.BobsHelloWorld
 
 and `commonapi-someip.ini`:
 ```ini
-[local:commonapi.HelloWorld:v1_0:testSomeIP]
+[local:commonapi.examples.HelloWorld:v0_1:testSomeIP]
 service=0x1234
 instance=0x5678
 ```
@@ -244,6 +290,7 @@ The address translator can also be configured directly in the application code. 
 ```cpp
 #include <iostream>
 #include <thread>
+
 #include <CommonAPI/CommonAPI.hpp>
 #include <CommonAPI/DBus/CommonAPIDBus.hpp>
 #include <CommonAPI/SomeIP/CommonAPISomeIP.hpp>
@@ -252,20 +299,30 @@ The address translator can also be configured directly in the application code. 
 using namespace std;
 
 int main() {
-    std::shared_ptr<CommonAPI::Runtime> runtime = CommonAPI::Runtime::get();
-    CommonAPI::DBus::DBusAddressTranslator::get()->insert("local:commonapi.HelloWorld:testDBus", "xyz.MyServiceName", "/abc/def", "xyz.BobsHelloWorld");
+    CommonAPI::Runtime::setProperty("LogContext", "E01S");
+    CommonAPI::Runtime::setProperty("LogApplication", "E01S");
+    CommonAPI::Runtime::setProperty("LibraryBase", "HelloWorld");
 
-    CommonAPI::SomeIP::AddressTranslator::get()->insert("local:commonapi.HelloWorld:testSomeIP", 0x1234, 0x5678, 1, 0);
+    std::shared_ptr<CommonAPI::Runtime> runtime = CommonAPI::Runtime::get();
+
+    std::string domain = "local";
+    std::string instanceDBus = "testDBus";
+    std::string instanceSomeIP = "testSomeIP";
+    std::string connection = "service-sample";
+
+    CommonAPI::DBus::DBusAddressTranslator::get()->insert("local:commonapi.examples.HelloWorld:testDBus", "xyz.MyServiceName", "/abc/def", "xyz.BobsHelloWorld");
+    CommonAPI::SomeIP::AddressTranslator::get()->insert("local:commonapi.examples.HelloWorld:testSomeIP", 0x1234, 0x5678, 1, 0);
 
     std::shared_ptr<HelloWorldStubImpl> myServiceDBus = std::make_shared<HelloWorldStubImpl>();
     std::shared_ptr<HelloWorldStubImpl> myServiceSomeIP = std::make_shared<HelloWorldStubImpl>();
+    runtime->registerService(domain, instanceDBus, myServiceDBus, connection);
+    runtime->registerService(domain, instanceSomeIP, myServiceSomeIP, connection);
 
-    runtime->registerService("local", "testDBus", myServiceDBus);
-    runtime->registerService("local", "testSomeIP", myServiceSomeIP);
+    std::cout << "Successfully Registered Service!" << std::endl;
 
     while (true) {
-         std::cout << "Waiting for calls... (Abort with CTRL+C)" << std::endl;
-         std::this_thread::sleep_for(std::chrono::seconds(30));
+        std::cout << "Waiting for calls... (Abort with CTRL+C)" << std::endl;
+        std::this_thread::sleep_for(std::chrono::seconds(60));
     }
 
     return 0;
@@ -275,4 +332,3 @@ int main() {
 Add the same changes to *HelloWorldClient.cpp*! Now your application should work as before.
 
  :exclamation: By configuring the addresstranslator in you application code you break the CommonAPI abstraction from the underlying middleware! The address translation is binding specific and therefore you have to include binding specific header files and call binding specific member functions of the address translator. 
-
